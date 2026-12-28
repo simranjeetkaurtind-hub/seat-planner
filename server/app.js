@@ -8,8 +8,8 @@ import {sendCode} from './mail.js';
 import {begin, finish, potatoOn} from './potato.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
-const TYPES = {html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', woff2: 'font/woff2'};
-const OPEN = new Set(['login.html', 'login.js', 'fonts.css', 'dark.png', 'lite.png']), PAGES = new Set([...OPEN, 'app.js', 'scene.js', 'layout.js', 'suggest.js', 'lab.js', 'vendor/three.min.js']);
+const TYPES = {html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2'};
+const OPEN = new Set(['login.html', 'login.js', 'fonts.css', 'dark.png', 'lite.png', 'hero.webp']), PAGES = new Set([...OPEN, 'app.js', 'scene.js', 'layout.js', 'suggest.js', 'lab.js', 'vendor/three.min.js']);
 const STATUS = ['taken', 'vacant', 'held', 'blocked'], DAYS = 30, COOKIE = 'seat_session';
 const ADMINS = () => (process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
 const pepper = randomBytes(32); // codes last 10 minutes, so losing this on a restart only means asking for a new one
@@ -118,6 +118,13 @@ async function page(res, name, cache) {
   res.setHeader('Content-Type', TYPES[name.split('.').pop()]); res.setHeader('Cache-Control', cache); res.end(data);
 }
 
+// The lab's CDN keeps scripts and images for hours, so every release gives them new addresses.
+const VERSION = (process.env.LAB_COMMIT_SHA || '').slice(0, 10) || Date.now().toString(36);
+async function html(res, name) {
+  let s = await readFile(PUBLIC + name, 'utf8'); if (name === 'login.html' && !potatoOn()) s = s.replace(/<!--potato-->.*?<!--\/potato-->/s, '');
+  res.setHeader('Content-Type', TYPES.html); res.setHeader('Cache-Control', 'no-store'); res.end(s.replace(/(src|href)="([\w/.-]+\.(?:js|css|png|webp))"/g, `$1="$2?v=${VERSION}"`));
+}
+
 export function createApp() {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://local'), path = url.pathname;
@@ -141,12 +148,11 @@ export function createApp() {
       }
       if (req.method !== 'GET' && req.method !== 'HEAD' || path.startsWith('/api/')) refuse(404, 'Not found.');
       const name = path.slice(1);
-      if (name === '') { if (await who(req)) return await page(res, 'index.html', 'no-store');
-        const html = await readFile(PUBLIC + 'login.html', 'utf8'); res.setHeader('Content-Type', TYPES.html); res.setHeader('Cache-Control', 'no-store'); return res.end(potatoOn() ? html.replace('<main>', '<main data-potato>') : html) }
+      if (name === '') return await html(res, await who(req) ? 'index.html' : 'login.html');
       if (/^fonts\/[a-z0-9-]+\.woff2$/.test(name)) return await page(res, name, 'public, max-age=604800');
       if (!PAGES.has(name)) refuse(404, 'Not found.');
       if (!OPEN.has(name) && !await who(req)) refuse(401, 'Sign in again.');
-      await page(res, name, name.startsWith('vendor/') ? 'private, max-age=604800' : 'no-cache');
+      await page(res, name, OPEN.has(name) ? 'public, max-age=3600' : name.startsWith('vendor/') ? 'private, max-age=604800' : 'private, no-store'); // private: the CDN must never hold what needs a sign-in
     } catch (e) {
       if (!(e instanceof Refuse)) console.error(req.method, path, e.message);
       if (res.headersSent) return res.end();

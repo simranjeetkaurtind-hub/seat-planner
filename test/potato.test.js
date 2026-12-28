@@ -28,10 +28,10 @@ before(async () => {
 });
 after(async () => { if (skip) return; for (const s of [server, idp]) { s.close(); s.closeAllConnections() } await pool.end() });
 
-test('without a client, there is no Potato button', {skip}, async () => { assert.doesNotMatch(await (await get('/')).text(), /<main data-potato>/); assert.equal((await get('/auth/login')).status, 404) });
+test('without a client, there is no Potato button', {skip}, async () => { assert.doesNotMatch(await (await get('/')).text(), /Sign in with Potato/); assert.equal((await get('/auth/login')).status, 404) });
 test('a Coditas person gets in', {skip}, async () => {
   Object.assign(process.env, {POTATO_ISSUER: 'http://127.0.0.1:' + idp.address().port, POTATO_CLIENT_ID: 'cid', POTATO_CLIENT_SECRET: 'shh', LAB_URL: base});
-  assert.match(await (await get('/')).text(), /<main data-potato>/); const r = await trip(); assert.equal(r.headers.get('location'), '/'); assert.equal(seen.get('redirect_uri'), base + '/auth/callback');
+  assert.match(await (await get('/')).text(), /Sign in with Potato/); const r = await trip(); assert.equal(r.headers.get('location'), '/'); assert.equal(seen.get('redirect_uri'), base + '/auth/callback');
   const c = r.headers.getSetCookie().find(x => x.startsWith('seat_session=')).split(';')[0]; const s = await (await get('/api/state', c)).json(); assert.equal(s.me.email, 'some.person@coditas.com'); assert.equal(s.me.canEdit, false);
 });
 test('a token without a nonce is accepted', {skip}, async () => { assert.equal((await trip({nonce: undefined})).headers.get('location'), '/') });

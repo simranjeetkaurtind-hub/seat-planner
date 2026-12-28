@@ -23,6 +23,10 @@ test('nothing with names is served without signing in', {skip}, async () => {
   assert.match(await (await get('/')).text(), /Send code/); assert.equal((await post('/api/seats', {changes: []})).status, 401); assert.equal((await get('/health')).status, 200);
   for (const p of ['/../server/app.js', '/%2e%2e/package.json', '/package.json', '/fonts/../../lab.yml']) assert.ok([401, 404].includes((await get(p)).status), p);
 });
+test('the CDN cannot keep pages that need a sign-in, and releases get new addresses', {skip}, async () => {
+  for (const p of ['/app.js', '/layout.js', '/vendor/three.min.js']) assert.match((await get(p, 'viewer')).headers.get('cache-control'), /private/, p);
+  for (const w of [undefined, 'viewer']) assert.doesNotMatch(await (await get('/', w)).text(), /(src|href)="[^"]+\.(js|css|png|webp)"/);
+});
 test('codes: only Coditas addresses, five tries, one use', {skip}, async () => {
   for (const e of ['a@gmail.com', 'a@coditas.com.evil.com', 'x@evil.com,a@coditas.com', 'a b@coditas.com', '"a"@coditas.com', 'a\n@coditas.com']) assert.equal((await post('/api/login', {email: e})).status, 400, e);
   let code; const log = console.log; console.log = s => { code = /: (\d{6})$/.exec(s)?.[1] };

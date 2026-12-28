@@ -1,13 +1,31 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Sign in to the seat planner</title><meta name="viewport" content="width=device-width,initial-scale=1"><link href="fonts.css" rel="stylesheet">
+<html lang="en"><head><meta charset="utf-8"><title>Sign in to the seat planner</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link href="fonts.css" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--sky:light-dark(#dccfff,#1a1130);--sky2:light-dark(#c9f1f8,#123847);--bg:light-dark(#fff,#251b3d);--line:light-dark(#d5c8ec,#5a4a80);--ink:light-dark(#1d1430,#f8f4ff);--mute:light-dark(#5f5478,#bfb2dc);--violet:light-dark(#9900e6,#c76bff);--on:light-dark(#fff,#1a0826);--red:light-dark(#d40a3e,#ff7d9b)}
-*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}body{margin:0;display:grid;place-items:center;padding:16px;background:linear-gradient(155deg,var(--sky) 20%,var(--sky2));color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif}
-main{width:100%;max-width:410px;background:var(--bg);border-radius:24px;padding:32px;box-shadow:0 16px 50px #2a0a5530}img{height:30px;width:auto;display:block;margin-bottom:26px}.dk{display:none}@media(prefers-color-scheme:dark){.lg{display:none}.dk{display:block}}
-h1{font:800 32px/1.1 Urbanist,Inter,sans-serif;margin:0 0 8px}p{margin:0 0 20px;color:var(--mute)}form{display:grid;gap:14px}label{font-weight:500;font-size:14px;display:grid;gap:5px}input{font:inherit;color:inherit;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:9px 14px;width:100%}#code{font:700 26px Urbanist,Inter,sans-serif;letter-spacing:.24em}
-button{font:inherit;font-weight:600;min-height:48px;border-radius:12px;border:0;background:var(--violet);color:var(--on);cursor:pointer}button:disabled{opacity:.6}#go{display:grid;gap:10px}#go a{display:grid;place-items:center;font-weight:600;min-height:48px;border-radius:12px;background:var(--violet);color:var(--on);text-decoration:none}.plain{background:none;color:var(--violet);min-height:44px}:focus-visible{outline:3px solid var(--violet);outline-offset:2px}#err{color:var(--red);margin:14px 0 0}#err:empty{display:none}
-</style></head><body><main><img class="lg" src="dark.png" alt="Coditas"><img class="dk" src="lite.png" alt="Coditas"><h1>Seat planner</h1>
-<div id="go" hidden><p style="margin:0 0 4px">Use your Coditas account.</p><a href="/auth/login">Sign in with Potato</a><button type="button" class="plain" id="mail">Get a code by email instead</button></div>
-<form id="f1"><p style="margin:0 0 4px">Sign in with your Coditas email. We'll send you a 6-digit code.</p><label for="email">Work email<input id="email" type="email" autocomplete="email" placeholder="name@coditas.com" required autofocus></label><button>Send code</button></form>
-<form id="f2" hidden><p style="margin:0 0 4px" id="sent"></p><label for="code">Code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label><button>Sign in</button><button type="button" class="plain" id="again">Start again</button></form>
-<p id="err" role="alert"></p></main><script src="login.js"></script></body></html>
+:root{color-scheme:light dark;--field:light-dark(#9900e6,#4d0a78);--bg:light-dark(#fff,#1d1430);--line:light-dark(#d5c8ec,#5a4a80);--ink:light-dark(#1d1430,#f8f4ff);--mute:light-dark(#5f5478,#bfb2dc);--violet:light-dark(#9900e6,#c76bff);--on:light-dark(#fff,#1a0826);--soft:light-dark(#f4effd,#33274f);--red:light-dark(#d40a3e,#ff7d9b)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(400px,1fr);background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif}
+.art{background:var(--field);color:#fff;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);padding:clamp(28px,4vw,60px) 0 0 clamp(28px,4vw,64px)}
+.art p{font:800 clamp(30px,3.5vw,52px)/1.06 Urbanist,Inter,sans-serif;margin:0;max-width:13em;text-wrap:balance}
+.art div{position:relative;margin:clamp(16px,3vh,36px) 0 0}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:40% 50%;padding:0 28px 28px 0;animation:rise .9s cubic-bezier(.2,.8,.2,1) both,bob 7s 1s ease-in-out infinite alternate}
+@keyframes rise{from{opacity:0;transform:translateY(60px)}}@keyframes bob{to{transform:translateY(-12px)}}@media(prefers-reduced-motion:reduce){.art img{animation:none}}
+main{display:grid;align-content:center;padding:32px clamp(24px,5vw,72px);overflow:auto}main>div{width:100%;max-width:400px;margin:auto}
+.logo{height:32px;width:auto;display:block;margin-bottom:44px}.dk{display:none}@media(prefers-color-scheme:dark){.lg{display:none}.dk{display:block}}
+h1{font:800 38px/1.05 Urbanist,Inter,sans-serif;margin:0 0 10px}.sub{color:var(--mute);margin:0 0 28px}
+form{display:grid;gap:12px;margin:0}label{font-weight:500;font-size:14px;display:grid;gap:6px}
+input{font:inherit;color:inherit;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:9px 16px;width:100%}input:hover{border-color:var(--violet)}::placeholder{color:var(--mute);opacity:.85}
+#code{font:700 30px Urbanist,Inter,sans-serif;letter-spacing:.32em;min-height:64px;text-align:center;padding-left:calc(16px + .32em)}
+button,.go{font:inherit;font-weight:600;min-height:52px;border-radius:14px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-decoration:none;transition:transform .15s,background .15s}button:active,.go:active{transform:scale(.98)}
+.pri{background:var(--violet);color:var(--on)}.pri:hover{background:color-mix(in srgb,var(--violet) 86%,#000)}.sec{background:var(--soft);color:var(--ink)}.sec:hover{background:color-mix(in srgb,var(--violet) 16%,var(--bg))}.plain{background:none;color:var(--violet)}button:disabled{opacity:.6;cursor:default}
+.go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.or{display:flex;align-items:center;gap:14px;color:var(--mute);font-size:14px;margin:24px 0 18px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px}#err{color:var(--red);margin:0 0 20px;background:color-mix(in srgb,var(--red) 10%,var(--bg));border-radius:12px;padding:11px 15px;font-size:15px}#err:empty{display:none}
+@media(max-width:860px){html,body{height:auto;min-height:100%}body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.art{height:min(38vh,310px);padding:22px 20px 0}.art p{font-size:26px;max-width:12em}.art{display:grid;padding-bottom:0}.art div{margin-top:10px}.art img{padding:0 20px 14px 0;object-position:50% 50%}main{align-content:start;padding:30px 20px 36px}.logo{margin-bottom:26px;height:28px}h1{font-size:32px}.sub{margin-bottom:22px}}
+</style></head><body>
+<section class="art"><p>See who sits where, and find room for your team</p><div><img src="hero.webp" alt="" width="1383" height="950"></div></section>
+<main><div><img class="logo lg" src="dark.png" alt="Coditas"><img class="logo dk" src="lite.png" alt="Coditas"><h1>Seat planner</h1>
+<p id="err" role="alert"></p>
+<div id="one"><p class="sub">Sign in with your Coditas account.</p>
+<!--potato--><a class="go pri" href="/auth/login">Sign in with Potato<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><p class="or">or get a code by email</p><!--/potato-->
+<form id="f1"><label for="email">Work email<input id="email" type="email" autocomplete="email" placeholder="name@coditas.com" required></label><button class="sec">Send code</button></form></div>
+<form id="f2" hidden><p class="sub" id="sent" style="margin-bottom:8px"></p><label for="code">6-digit code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label><button class="pri">Sign in</button><button type="button" class="plain" id="again">Start again</button></form>
+</div></main><script src="login.js"></script></body></html>
