@@ -31,7 +31,8 @@ export async function finish(params, memo) {
   const r = await fetch(c.token_endpoint, {method: 'POST', body: form, signal: AbortSignal.timeout(10000), headers: basic ? {Authorization: 'Basic ' + Buffer.from(encodeURIComponent(id) + ':' + encodeURIComponent(secret)).toString('base64')} : {}});
   const t = await r.json().catch(() => ({})); if (!r.ok || !t.id_token) throw new Error(`token request answered ${r.status} ${t.error || ''}`);
   const {payload} = await jwtVerify(t.id_token, c.keys, {issuer: c.issuer, audience: id, algorithms: ['RS256', 'RS384', 'RS512', 'PS256', 'ES256', 'ES384', 'EdDSA'], clockTolerance: 30, requiredClaims: ['exp', 'sub']});
-  if (payload.nonce !== nonce) throw new Error('the ID token belongs to another sign-in');
+  // Potato does not list nonce among its claims, so it may be absent. State and PKCE already tie the answer to this browser.
+  if (payload.nonce !== undefined && payload.nonce !== nonce) throw new Error('the ID token belongs to another sign-in');
   let who = payload;
   if (!who.email && c.userinfo_endpoint) { const u = await fetch(c.userinfo_endpoint, {headers: {Authorization: 'Bearer ' + t.access_token}, signal: AbortSignal.timeout(10000)}); who = u.ok ? await u.json() : {}; if (who.sub !== payload.sub) throw new Error('user info is for another person') }
   const email = String(who.email || '').toLowerCase();

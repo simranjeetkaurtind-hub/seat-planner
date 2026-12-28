@@ -34,6 +34,7 @@ test('a Coditas person gets in', {skip}, async () => {
   assert.match(await (await get('/')).text(), /<main data-potato>/); const r = await trip(); assert.equal(r.headers.get('location'), '/'); assert.equal(seen.get('redirect_uri'), base + '/auth/callback');
   const c = r.headers.getSetCookie().find(x => x.startsWith('seat_session=')).split(';')[0]; const s = await (await get('/api/state', c)).json(); assert.equal(s.me.email, 'some.person@coditas.com'); assert.equal(s.me.canEdit, false);
 });
+test('a token without a nonce is accepted', {skip}, async () => { assert.equal((await trip({nonce: undefined})).headers.get('location'), '/') });
 test('everyone else is refused', {skip}, async () => {
   const cases = {gmail: [{email: 'a@gmail.com'}], lookalike: [{email: 'a@coditas.com.evil.com'}], unverified: [{email_verified: false}], 'no email': [{email: undefined}], nonce: [{nonce: 'x'}], state: [{}, {state: 'x'}], 'other browser': [{}, {noCookie: true}], audience: [{}, {aud: 'z'}], issuer: [{}, {iss: 'https://evil'}], signature: [{}, {badKey: true}], expired: [{}, {exp: '-5m'}]};
   for (const [n, a] of Object.entries(cases)) { const r = await trip(...a); assert.match(r.headers.get('location'), /^\/\?problem=/, n); assert.ok(!r.headers.getSetCookie().some(x => x.startsWith('seat_session=')), n) }
