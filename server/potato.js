@@ -26,9 +26,10 @@ export async function finish(params, memo) {
   const [state, nonce, verifier] = (memo || '').split('.');
   if (!verifier || !same(state, params.get('state') || '')) throw new Error('the sign-in was not started in this browser, or took too long');
   if (params.get('error') || !params.get('code')) throw new Error('Potato answered ' + (params.get('error') || 'without a code'));
-  const c = await discover(), id = process.env.POTATO_CLIENT_ID, secret = process.env.POTATO_CLIENT_SECRET, basic = (c.token_endpoint_auth_methods_supported || ['client_secret_basic']).includes('client_secret_basic');
-  const form = new URLSearchParams({grant_type: 'authorization_code', code: params.get('code'), redirect_uri: callback(), code_verifier: verifier, ...(basic ? {} : {client_id: id, client_secret: secret})});
-  const r = await fetch(c.token_endpoint, {method: 'POST', body: form, signal: AbortSignal.timeout(10000), headers: basic ? {Authorization: 'Basic ' + Buffer.from(encodeURIComponent(id) + ':' + encodeURIComponent(secret)).toString('base64')} : {}});
+  const c = await discover(), id = process.env.POTATO_CLIENT_ID, secret = process.env.POTATO_CLIENT_SECRET;
+  // Potato lists client_secret_basic but refuses it, so the client goes in the form
+  const form = new URLSearchParams({grant_type: 'authorization_code', code: params.get('code'), redirect_uri: callback(), code_verifier: verifier, client_id: id, client_secret: secret});
+  const r = await fetch(c.token_endpoint, {method: 'POST', body: form, signal: AbortSignal.timeout(10000)});
   const t = await r.json().catch(() => ({})); if (!r.ok || !t.id_token) throw new Error(`token request answered ${r.status} ${t.error || ''}`);
   const {payload} = await jwtVerify(t.id_token, c.keys, {issuer: c.issuer, audience: id, algorithms: ['RS256', 'RS384', 'RS512', 'PS256', 'ES256', 'ES384', 'EdDSA'], clockTolerance: 30, requiredClaims: ['exp', 'sub']});
   // Potato does not list nonce among its claims, so it may be absent. State and PKCE already tie the answer to this browser.

@@ -20,7 +20,7 @@ before(async () => {
     if (q.url.endsWith('openid-configuration')) return json({issuer: me, authorization_endpoint: me + '/authorize', token_endpoint: me + '/token', jwks_uri: me + '/jwks'});
     if (q.url === '/jwks') return json({keys: [jwk]});
     let b = ''; for await (const p of q) b += p; const f = new URLSearchParams(b);
-    if (q.headers.authorization !== 'Basic ' + Buffer.from('cid:shh').toString('base64') || createHash('sha256').update(f.get('code_verifier')).digest('base64url') !== seen.get('code_challenge')) return json({error: 'invalid_grant'}, 400);
+    if (f.get('client_id') !== 'cid' || f.get('client_secret') !== 'shh' || createHash('sha256').update(f.get('code_verifier')).digest('base64url') !== seen.get('code_challenge')) return json({error: 'invalid_grant'}, 400);
     json({access_token: 'x', id_token: await new SignJWT(claims).setProtectedHeader({alg: 'RS256', kid: 'k'}).setSubject('1').setIssuer(tweak.iss || me).setAudience(tweak.aud || 'cid').setExpirationTime(tweak.exp || '5m').sign((tweak.badKey ? other : keys).privateKey)});
   });
   await new Promise(r => idp.listen(0, '127.0.0.1', r)); const d = await import('../server/db.js'); pool = d.pool; await pool.query(d.TABLES);
