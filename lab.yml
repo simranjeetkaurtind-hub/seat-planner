@@ -1,0 +1,26 @@
+version: 1
+name: seat-planner
+runtime: node22
+size: small
+
+build:
+  install: npm ci
+
+# Creates the tables. On the very first deploy it also loads the starting seats.
+release: node server/migrate.js
+
+services:
+  web:
+    start: node server/index.js
+    port: 3000
+    healthcheck: /health
+
+database:
+  postgres: 16
+
+# Sends the sign-in codes, to @coditas.com addresses only.
+email:
+  send: true
+
+env:
+  NODE_ENV: production
