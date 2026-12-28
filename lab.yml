@@ -6,7 +6,7 @@ size: small
 build:
   install: npm ci
 
-# Creates the tables. On the very first deploy it also loads the starting seats.
+# Creates any missing tables. Existing seats are never touched.
 release: node server/migrate.js
 
 services:

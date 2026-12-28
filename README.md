@@ -12,9 +12,9 @@ Coditas seating for Nyati Tech Park 1 and 2, at https://seat-planner.coditas.net
 - `server/`: the API, sign-in and database. `migrate.js` runs on every deploy.
 - `lab.yml`: how Coditas Lab builds and runs it. A push to `main` deploys.
 
-## Starting data
+## Seating data
 
-`server/seed.enc` is the encrypted seating as it was when the app first went live. It loads only into an empty database, with the `SEED_KEY` secret. It can be deleted once the app is running. Never commit names in plain text.
+Seats live only in the app's database, which is kept between deploys. The seating was imported on the first deploy, on 28 December 2026. Never commit names.
 
 ## Run it on your machine
 
