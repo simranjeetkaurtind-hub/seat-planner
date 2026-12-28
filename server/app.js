@@ -5,6 +5,7 @@ import {createHash, createHmac, randomBytes, randomInt, timingSafeEqual} from 'n
 import {fileURLToPath} from 'node:url';
 import {pool, tx} from './db.js';
 import {sendCode} from './mail.js';
+import {begin, finish, potatoOn} from './potato.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = {html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', woff2: 'font/woff2'};
@@ -36,14 +37,21 @@ async function body(req) {
   return v && typeof v === 'object' && !Array.isArray(v) ? v : refuse(400, 'Send a JSON object.');
 }
 
-const token = req => (req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
+const read = (req, name) => (req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(name + '='))?.slice(name.length + 1), token = req => read(req, COOKIE);
 async function who(req) {
   const t = token(req); if (!t) return null;
   const email = (await pool.query('select email from session where token_hash = $1 and expires > now()', [hash(t)])).rows[0]?.email; if (!email) return null;
   const admin = ADMINS().includes(email);
   return {email, admin, canEdit: admin || (await pool.query('select 1 from editor where email = $1', [email])).rowCount > 0};
 }
-const cookie = (value, age) => `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${process.env.LAB_ENV ? '; Secure' : ''}`;
+const cookie = (value, age, name = COOKIE, path = '/') => `${name}=${value}; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=${age}${process.env.LAB_ENV ? '; Secure' : ''}`;
+async function newSession(email) {
+  const t = randomBytes(32).toString('base64url');
+  await pool.query('delete from session where expires < now()'); await pool.query(`insert into session values ($1,$2, now() + $3 * interval '1 day')`, [hash(t), email, DAYS]);
+  return cookie(t, DAYS * 86400);
+}
+const go = (res, to, cookies) => { res.statusCode = 302; res.setHeader('Cache-Control', 'no-store'); if (cookies) res.setHeader('Set-Cookie', cookies); res.setHeader('Location', to); res.end() };
+const TRIP = ['seat_potato', '/auth/'];
 const bump = async c => Number((await c.query('update meta set rev = rev + 1 where id = 1 returning rev')).rows[0].rev);
 
 const record = v => {
@@ -67,9 +75,7 @@ const API = {
     const row = (await pool.query('update login_code set tries = tries + 1 where email = $1 and expires > now() and tries < 5 returning code_hash', [email])).rows[0];
     if (!row || !timingSafeEqual(Buffer.from(row.code_hash), Buffer.from(codeHash(email, code)))) refuse(401, 'That code is wrong or has expired. Check it, or ask for a new one.');
     if (!(await pool.query('delete from login_code where email = $1 and code_hash = $2', [email, row.code_hash])).rowCount) refuse(401, 'That code was already used. Ask for a new one.');
-    const t = randomBytes(32).toString('base64url');
-    await pool.query('delete from session where expires < now()'); await pool.query(`insert into session values ($1,$2, now() + $3 * interval '1 day')`, [hash(t), email, DAYS]);
-    res.setHeader('Set-Cookie', cookie(t, DAYS * 86400)); return {ok: true};
+    res.setHeader('Set-Cookie', await newSession(email)); return {ok: true};
   }},
   'POST /api/logout': {open: true, async run(req, res) { await body(req); const t = token(req); if (t) await pool.query('delete from session where token_hash = $1', [hash(t)]); res.setHeader('Set-Cookie', cookie('', 0)); return {ok: true} }},
 
@@ -126,9 +132,17 @@ export function createApp() {
         if (route.edit && !me.canEdit || route.admin && !me.admin) refuse(403, 'You can view seats but not change them.');
         const out = await route.run(req, res, me, url); res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); return res.end(JSON.stringify(out));
       }
+      if (path === '/auth/login' && req.method === 'GET' && potatoOn()) {
+        try { const s = await begin(); return go(res, s.url, cookie(s.memo, 600, ...TRIP)) } catch (e) { console.error('Potato sign-in not started:', e.message); return go(res, '/?problem=potato') }
+      }
+      if (path === '/auth/callback' && req.method === 'GET' && potatoOn()) {
+        const clear = cookie('', 0, ...TRIP);
+        try { return go(res, '/', [await newSession(await finish(url.searchParams, read(req, TRIP[0]))), clear]) } catch (e) { console.error('Potato sign-in refused:', e.message); return go(res, e.notCoditas ? '/?problem=address' : '/?problem=potato', clear) }
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD' || path.startsWith('/api/')) refuse(404, 'Not found.');
       const name = path.slice(1);
-      if (name === '') return await page(res, await who(req) ? 'index.html' : 'login.html', 'no-store');
+      if (name === '') { if (await who(req)) return await page(res, 'index.html', 'no-store');
+        const html = await readFile(PUBLIC + 'login.html', 'utf8'); res.setHeader('Content-Type', TYPES.html); res.setHeader('Cache-Control', 'no-store'); return res.end(potatoOn() ? html.replace('<main>', '<main data-potato>') : html) }
       if (/^fonts\/[a-z0-9-]+\.woff2$/.test(name)) return await page(res, name, 'public, max-age=604800');
       if (!PAGES.has(name)) refuse(404, 'Not found.');
       if (!OPEN.has(name) && !await who(req)) refuse(401, 'Sign in again.');

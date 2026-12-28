@@ -3,6 +3,7 @@
 Coditas seating for Nyati Tech Park 1 and 2, at https://seat-planner.coditas.net
 
 - Anyone with a `@coditas.com` address signs in with a code sent by email. Everyone who signs in can view seats.
+- "Sign in with Potato" appears once `POTATO_CLIENT_ID` and `POTATO_CLIENT_SECRET` are set on Coditas Lab. The client's redirect address is `https://seat-planner.coditas.net/auth/callback`.
 - Admins (the `ADMIN_EMAIL` setting on Coditas Lab, comma-separated) can change seats and choose who else can, from the round account button.
 - No AI is used. The seat finder reads requests with the rules in `public/suggest.js`.
 
